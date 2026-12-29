@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import { BULAN, iso, periodLabel } from '../utils/period';
 
-export default function PeriodSelector({ value, onChange }) {
+export default function PeriodSelector({ value, onChange, compact }) {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState(value.date);
   const box = useRef(null);
@@ -21,7 +21,7 @@ export default function PeriodSelector({ value, onChange }) {
   const cell = (active) => `h-9 rounded-lg text-[13px] font-medium ${active ? 'bg-brand text-white' : 'text-ink hover:bg-blue-50'}`;
   return (
     <div className="field">
-      Periode
+      {!compact && 'Periode'}
       <div className="flex gap-2">
         <select aria-label="Jenis periode" className="input !w-28 shrink-0" value={value.mode} onChange={(e) => { setOpen(false); onChange({ ...value, mode: e.target.value }); }}>
           {['Tahunan', 'Bulanan', 'Harian'].map((o) => <option key={o}>{o}</option>)}
