@@ -33,8 +33,7 @@ export default function PeriodSelector({ value, onChange }) {
           </select>
         ) : (
           <div ref={box} className="relative">
-            <button type="button" aria-label="Pilih periode" aria-expanded={open} className="input !w-44 flex items-center justify-between gap-2"
-              onClick={() => { setView(value.date); setOpen(!open); }}>
+            <button type="button" aria-label="Pilih periode" aria-expanded={open} className="input !w-52 flex items-center justify-between gap-2 whitespace-nowrap"              onClick={() => { setView(value.date); setOpen(!open); }}>
               {periodLabel(value)}<CalendarDays size={16} />
             </button>
             {open && (
