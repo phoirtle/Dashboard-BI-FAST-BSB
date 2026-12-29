@@ -1,89 +1,72 @@
-import { useEffect } from "react";
-import { X, FileText, Landmark, ArrowRight, Database } from "lucide-react";
-import { num } from "../components/ui";
+import { useEffect, useRef } from "react";
+import { X, Landmark, ArrowRight } from "lucide-react";
+import { num, formatDate } from "../components/ui";
 const full = {
   BSB: "Bank Sumsel Babel",
   BRI: "Bank Rakyat Indonesia",
   BCA: "Bank Central Asia",
   BNI: "Bank Negara Indonesia",
+  BSI: "Bank Syariah Indonesia",
   Mandiri: "Bank Mandiri",
 };
 export default function Detail({ t, onClose }) {
+  const box = useRef(null);
   useEffect(() => {
-    const k = (e) => e.key === "Escape" && onClose();
-    addEventListener("keydown", k);
-    return () => removeEventListener("keydown", k);
+    const key = (e) => {
+      if (e.key === "Escape") onClose();
+      if (e.key !== "Tab") return;
+      const items = box.current.querySelectorAll("button");
+      const first = items[0], last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
+    addEventListener("keydown", key);
+    return () => removeEventListener("keydown", key);
   }, [onClose]);
   const info = [
-    ["Tanggal Transaksi", "22 Desember 2026"],
-    ["Waktu Transaksi", t.waktu + " WIB"],
-    ["Arah Transaksi", t.from === "BSB" ? "Outgoing" : "Incoming"],
-    ["Metode Transaksi", "BI-FAST"],
-    ["Nomor Referensi", t.ref],
-    ["Kode Respon", t.code],
-    ["Status", t.status],
+    ["Tanggal", formatDate(t.date)],
+    ["Waktu", t.waktu + " WIB"],
+    ["Arah transaksi", t.from === "BSB" ? "Outgoing" : "Incoming"],
+    ["Metode", "BI-FAST"],
+    ["Nomor referensi", t.ref],
   ];
   return (
-    <div
-      className="fixed inset-0 z-20 bg-navy/40 grid place-items-center p-4"
-      onClick={onClose}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        className="bg-white rounded-xl w-full max-w-md p-5 space-y-3 max-h-full overflow-auto"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center gap-3">
-          <FileText className="text-brand" />
-          <h2 className="text-xl font-extrabold mr-auto">Detail Transaksi</h2>
-          <button autoFocus aria-label="Tutup" onClick={onClose}>
-            <X />
-          </button>
-        </div>
-        <div className="grid grid-cols-2 gap-3 bg-blue-50 rounded-lg p-3 text-sm">
-          <div>
-            ID Transaksi<p className="text-lg font-extrabold">{t.id}</p>
+    <div className="fixed inset-0 z-20 !mt-0 bg-navy/45 grid place-items-center p-4" onClick={onClose}>
+      <div ref={box} role="dialog" aria-modal="true" aria-labelledby="detail-title"
+        className="bg-white rounded-[20px] shadow-xl w-full max-w-md p-6 space-y-5 max-h-[calc(100vh-2rem)] overflow-auto"
+        onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-start gap-3">
+          <div className="mr-auto">
+            <h2 id="detail-title" className="text-lg font-semibold">Detail Transaksi</h2>
+            <p className="text-[13px] text-slate-500">{t.id}</p>
           </div>
-          <div className="bg-blue-100 rounded-md p-2 flex gap-2 items-center">
-            <Database className="text-brand" />
-            <div>
-              Nominal Transaksi
-              <p className="text-lg font-extrabold">Rp{num(t.amount)}</p>
-            </div>
-          </div>
+          <button autoFocus aria-label="Tutup detail" onClick={onClose} className="btn !h-9 !px-2"><X size={18} /></button>
         </div>
-        <div className="flex items-center gap-3 text-center font-bold text-sm">
+        <div className="text-center">
+          <p className="text-[13px] text-slate-500">Nominal transaksi</p>
+          <p className="text-[32px] font-bold text-navy">Rp{num(t.amount)}</p>
+        </div>
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-stretch gap-3 text-center">
           {[t.from, t.to].map((c, i) => (
             <div key={i} className="contents">
-              {i > 0 && <ArrowRight className="text-brand shrink-0" />}
-              <div
-                className={`flex-1 rounded-lg p-3 ${i ? "bg-teal/15" : "bg-blue-100"}`}
-              >
-                <Landmark
-                  className={`mx-auto ${i ? "text-teal" : "text-brand"}`}
-                  size={32}
-                />
-                {full[c]}
-                <br />({c})
+              {i > 0 && <ArrowRight aria-label="ke" className="text-slate-400 self-center" />}
+              <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-4 flex flex-col items-center gap-1 break-words">
+                <Landmark size={24} className="text-brand mb-1" />
+                <p className="text-base font-semibold">{c}</p>
+                <p className="text-xs text-slate-500">{full[c] || c}</p>
               </div>
             </div>
           ))}
         </div>
-        <div className="border border-blue-100 rounded-lg p-3 text-sm">
-          <h3 className="font-bold text-base">Informasi Transaksi</h3>
+        <dl>
           {info.map(([k, v]) => (
-            <p key={k} className="flex border-b border-blue-50 py-1">
-              <span className="w-40">{k}</span>
-              <span>: {v}</span>
-            </p>
+            <div key={k} className="flex justify-between gap-4 border-b border-slate-100 py-2">
+              <dt className="text-slate-500">{k}</dt>
+              <dd className="font-medium text-right break-all">{v}</dd>
+            </div>
           ))}
-        </div>
-        <div className="text-right">
-          <button className="btn" onClick={onClose}>
-            Tutup
-          </button>
-        </div>
+        </dl>
+        <button className="btn w-full" onClick={onClose}>Tutup</button>
       </div>
     </div>
   );

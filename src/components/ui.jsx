@@ -2,88 +2,80 @@ import { useEffect, useState } from "react";
 export const num = (n) => Math.round(n).toLocaleString("id-ID");
 export const miliar = (n) =>
   `Rp${(n / 1e9).toFixed(2).replace(".", ",")} Miliar`;
+import { transactions } from "../data/mockData";
+// Default: Harian pada tanggal transaksi terbaru di dataset.
+export const DEFAULT_PERIOD = { mode: "Harian", date: transactions.reduce((a, t) => (t.date > a ? t.date : a), "") };
+export const formatDate = (d) =>
+  new Date(d + "T00:00:00").toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+export const rupiah = (n) => (n >= 1e9 ? miliar(n) : "Rp" + num(n));
+export const Empty = ({ text = "Tidak ada transaksi pada periode ini." }) => <p className="text-center text-slate-500 py-16">{text}</p>;
 export function useData(fn) {
-  const [d, set] = useState(null);
+  const [d, set] = useState(null),
+    [error, setError] = useState(null);
   useEffect(() => {
-    fn().then(set);
+    fn().then(set).catch(setError);
   }, [fn]);
+  if (error) throw error;
   return d;
 }
-const JAM = [...Array.from({ length: 24 }, (_, i) => String(i).padStart(2, "0") + ":00"), "23:59"];
 
+export const Loading = () => <p role="status" className="card text-center text-slate-500 py-16">Memuat data…</p>;
 export function TimeRange({ from, to, onChange }) {
-  const pilih = (key, value, kosong) => (
-    <select aria-label={kosong} className="input !px-2" value={value} onChange={(e) => onChange({ [key]: e.target.value })}>
-      <option value="">{kosong}</option>
-      {JAM.map((j) => <option key={j}>{j}</option>)}
-    </select>
+  const input = (key, label, value, hint) => (
+    <label className="field">
+      {label}
+      <input className="input !w-28" inputMode="decimal" maxLength={5} placeholder={hint} value={value} onChange={(e) => onChange({ [key]: e.target.value })} />
+    </label>
   );
-  return (
-    <fieldset className="text-sm font-bold min-w-0">
-      <legend>Rentang Jam</legend>
-      <div className="flex items-center gap-1">
-        {pilih("dari", from, "Jam awal")}
-        <span>–</span>
-        {pilih("sampai", to, "Jam akhir")}
-      </div>
-    </fieldset>
-  );
+  return <div className="flex gap-2">{input("dari", "Jam Awal", from, "00.00")}{input("sampai", "Jam Akhir", to, "23.59")}</div>
 }
-export function Stat({ icon: I, label, value, unit, bg = "bg-brand" }) {
+const tones = {
+  blue: "bg-blue-50 text-brand",
+  teal: "bg-teal/10 text-teal",
+  violet: "bg-violet/10 text-violet",
+  navy: "bg-slate-100 text-navy",
+};
+export function Stat({ icon: I, label, value, unit, tone = "blue" }) {
   return (
     <div className="card flex items-center gap-4">
-      <span className={`${bg} text-white rounded-xl p-3`}>
-        <I size={30} />
-      </span>
-      <div>
-        <p className="text-sm font-semibold">{label}</p>
-        <p className="text-3xl font-extrabold">{value}</p>
-        {unit && <p className="text-sm">{unit}</p>}
+      <span className={`${tones[tone]} rounded-xl p-3 shrink-0`}><I size={24} /></span>
+      <div className="min-w-0">
+        <p className="text-[13px] font-medium text-slate-500">{label}</p>
+        <p className="text-[26px] leading-tight font-bold whitespace-nowrap">{value}</p>
+        {unit && <p className="text-xs text-slate-500">{unit}</p>}
       </div>
     </div>
   );
 }
-export function Card({ icon: I, title, children, className = "" }) {
+export function Card({ icon: I, title, note, children, className = "" }) {
   return (
     <section className={"card " + className}>
-      <h2 className="flex items-center gap-3 text-lg font-bold mb-3">
-        <I className="text-brand" />
+      <h2 className="flex items-center gap-2 text-base font-semibold">
+        <I size={18} className="text-brand" />
         {title}
       </h2>
-      {children}
+      {note && <p className="text-xs text-slate-500 mt-1">{note}</p>}
+      <div className="mt-4">{children}</div>
     </section>
   );
 }
-export function Table({ head, rows, total }) {
+export function Table({ head, rows, total, right = [] }) {
+  const align = (j) => (right.includes(j) ? "text-right" : "text-left");
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-sm text-center whitespace-nowrap">
-        <thead className="bg-[#103a7c] text-white">
-          <tr>
-            {head.map((h) => (
-              <th key={h} className="p-2">
-                {h}
-              </th>
-            ))}
-          </tr>
+      <table className="w-full whitespace-nowrap">
+        <thead className="bg-slate-50 text-xs text-slate-600">
+          <tr>{head.map((h, j) => <th key={h} scope="col" className={`px-3 py-3 font-semibold border-y border-slate-200 ${align(j)}`}>{h}</th>)}</tr>
         </thead>
         <tbody>
           {rows.map((r, i) => (
-            <tr key={i} className="border-b border-blue-100">
-              {r.map((c, j) => (
-                <td key={j} className="px-2 py-1.5">
-                  {c}
-                </td>
-              ))}
+            <tr key={i} className="border-b border-slate-100 transition-colors hover:bg-blue-50/60">
+              {r.map((c, j) => <td key={j} className={`px-3 py-2.5 ${align(j)}`}>{c}</td>)}
             </tr>
           ))}
           {total && (
-            <tr className="bg-blue-100 font-extrabold text-base">
-              {total.map((c, j) => (
-                <td key={j} className="p-2">
-                  {c}
-                </td>
-              ))}
+            <tr className="bg-blue-50 font-bold text-navy">
+              {total.map((c, j) => <td key={j} className={`px-3 py-3 ${align(j)}`}>{c}</td>)}
             </tr>
           )}
         </tbody>
@@ -93,16 +85,10 @@ export function Table({ head, rows, total }) {
 }
 export function Select({ label, value, onChange, options }) {
   return (
-    <label className="text-sm font-bold">
+    <label className="field w-40">
       {label}
-      <select
-        className="input"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-      >
-        {options.map((o) => (
-          <option key={o}>{o}</option>
-        ))}
+      <select className="input" value={value} onChange={(e) => onChange(e.target.value)}>
+        {options.map((o) => <option key={o}>{o}</option>)}
       </select>
     </label>
   );

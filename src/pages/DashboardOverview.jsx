@@ -8,6 +8,7 @@ import {
   PieChart,
   Pie,
   Cell,
+  CartesianGrid,
 } from "recharts";
 import {
   ArrowLeftRight,
@@ -18,18 +19,24 @@ import {
   PieChart as P,
   Award,
 } from "lucide-react";
-import { Stat, Card, Table, num, miliar, useData } from "../components/ui";
-import { getSummary, getShiftLogs, getBankAnalytics } from "../services/api";
-import Sidebar from '../components/Sidebar';
+import { useOutletContext } from "react-router-dom";
+import { Stat, Card, Table, Loading, Empty, num, rupiah, useData } from "../components/ui";
+import { inPeriod, periodLabel } from "../utils/period";
+import { summarize, trend } from "../utils/stats";
+import { getTransactions } from "../services/api";
 
 export default function Overview() {
-  const s = useData(getSummary),
-    sh = useData(getShiftLogs),
-    b = useData(getBankAnalytics);
-  if (!s || !sh || !b) return <p>Memuat…</p>;
+  const all = useData(getTransactions);
+  const { period } = useOutletContext();
+  if (!all) return <Loading />;
+  const rows = inPeriod(all, period),
+    s = summarize(rows),
+    sh = s.shifts,
+    b = s.banks.filter((x) => x.out).sort((x, y) => y.out - x.out).slice(0, 5);
+  const unitTren = { Harian: "Jam", Bulanan: "Tanggal", Tahunan: "Bulan" }[period.mode];
   return (
     <>
-      <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-3">
+      <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <Stat
           icon={ArrowLeftRight}
           label="Total Transaksi"
@@ -39,46 +46,53 @@ export default function Overview() {
         <Stat
           icon={Database}
           label="Total Nominal"
-          value={miliar(s.nominal)}
-          bg="bg-teal"
+          value={rupiah(s.nominal)}
+          tone="navy"
         />
         <Stat
           icon={ArrowDown}
           label="Incoming"
-          value={num(s.incoming)}
+          value={num(s.in)}
           unit="transaksi"
-          bg="bg-blue-400"
+          tone="blue"
         />
         <Stat
           icon={ArrowUpRight}
           label="Outgoing"
-          value={num(s.outgoing)}
+          value={num(s.out)}
           unit="transaksi"
-          bg="bg-violet"
+          tone="teal"
         />
       </div>
-      <div className="grid xl:grid-cols-[4fr_3fr] gap-3">
-        <Card icon={BarChart3} title="Tren Transaksi per Jam">
-          <R height={180}>
-            <AreaChart data={s.hourly}>
-              <XAxis dataKey="jam" interval={0} fontSize={11} />
-              <YAxis fontSize={11} width={40} tickFormatter={num} />
+      <div className="grid xl:grid-cols-[3fr_2fr] gap-4">
+        <Card icon={BarChart3} title={"Tren Transaksi per " + unitTren} note={periodLabel(period)}>
+          {!rows.length ? <Empty /> : (
+          <>
+          <R height={320}>
+            <AreaChart data={trend(rows, period)}>
+              <CartesianGrid vertical={false} stroke="#E2E8F0" />
+              <XAxis dataKey="label" fontSize={11} tickLine={false} />
+              <YAxis fontSize={11} width={44} tickFormatter={num} axisLine={false} tickLine={false} />
               <Tooltip
                 formatter={(v) => [num(v), "Transaksi"]}
-                labelFormatter={(l) => l + ":00"}
+                labelFormatter={(l) => period.mode === "Harian" ? l + ".00" : unitTren + " " + l}
               />
               <Area
                 type="monotone"
                 dataKey="v"
-                stroke="#0560e8"
+                stroke="#175CD3"
                 strokeWidth={2.5}
-                fill="#0560e833"
-                dot={{ r: 3, fill: "#fff" }}
+                fill="#175CD31F"
+                dot={false}
+                isAnimationActive={false}
               />
             </AreaChart>
           </R>
+          </>
+          )}
         </Card>
         <Card icon={P} title="Distribusi Transaksi per Shift">
+          {!rows.length ? <Empty /> : (
           <div className="flex flex-wrap items-center justify-center gap-3">
             <div className="relative w-44 h-44">
               <R>
@@ -86,6 +100,7 @@ export default function Overview() {
                   <Pie
                     data={sh}
                     dataKey="total"
+                    isAnimationActive={false}
                     innerRadius={55}
                     outerRadius={85}
                     startAngle={90}
@@ -99,44 +114,48 @@ export default function Overview() {
                 </PieChart>
               </R>
               <div className="absolute inset-0 grid place-content-center text-center pointer-events-none">
-                <b className="text-2xl">{num(s.total)}</b>Transaksi
+                <b className="text-2xl">{num(s.total)}</b><span className="text-xs text-slate-500">Transaksi</span>
               </div>
             </div>
-            <ul className="text-sm space-y-3">
+            <ul className="w-full space-y-2">
               {sh.map((x) => (
-                <li key={x.name}>
+                <li key={x.name} className="flex items-center gap-2 border-b border-slate-100 pb-2">
                   <i
-                    className="inline-block w-3 h-3 mr-2"
+                    className="w-2.5 h-2.5 rounded-sm shrink-0"
                     style={{ background: x.color }}
                   />
-                  {x.name} ({x.time}) <b className="ml-2">{num(x.total)}</b> (
-                  {((x.total / s.total) * 100).toFixed(1).replace(".", ",")}%)
+                  <span className="mr-auto">{x.name}<span className="block text-xs text-slate-500">{x.time}</span></span>
+                  <b>{num(x.total)}</b><span className="w-14 text-right text-slate-500">
+                  {((x.total / s.total) * 100).toFixed(1).replace(".", ",")}%</span>
                 </li>
               ))}
             </ul>
           </div>
+          )}
         </Card>
       </div>
-      <div className="grid xl:grid-cols-[5fr_7fr] gap-3">
-        <Card icon={Award} title="Top Bank Tujuan">
-          {b.map((x, i) => (
+      <div className="grid xl:grid-cols-[2fr_3fr] gap-4">
+        <Card icon={Award} title="Top Bank Tujuan" note="Transaksi keluar dari BSB">
+          {!b.length && <Empty />}
+          {b.map((x) => (
             <div
               key={x.bank}
-              className="flex items-center gap-3 py-1.5 font-bold"
+              className="flex items-center gap-3 py-2 font-medium"
             >
               <span className="w-16">{x.bank}</span>
-              <div className="flex-1 h-3.5 rounded bg-blue-100">
+              <div className="flex-1 h-2.5 rounded-full bg-slate-100">
                 <div
-                  className="h-full rounded bg-brand"
-                  style={{ width: x.flow / 64 + "%", opacity: 1 - i * 0.13 }}
+                  className="h-full rounded-full bg-teal"
+                  style={{ width: (x.out / b[0].out) * 100 + "%" }}
                 />
               </div>
-              {num(x.flow)}
+              <b className="w-12 text-right">{num(x.out)}</b>
             </div>
           ))}
         </Card>
         <Card icon={ArrowLeftRight} title="Rekapitulasi Rute Transaksi (Top 5)">
           <Table
+            right={[3, 4]}
             head={[
               "No",
               "Bank Asal",
@@ -148,8 +167,8 @@ export default function Overview() {
               i + 1,
               "BSB",
               x.bank,
-              num(x.flow),
-              num(x.flowNom),
+              num(x.out),
+              num(x.outNom),
             ])}
           />
         </Card>

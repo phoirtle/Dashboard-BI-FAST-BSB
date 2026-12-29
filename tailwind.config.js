@@ -3,11 +3,11 @@ export default {
   theme: {
     extend: {
       colors: {
-        navy: "#062463",
-        brand: "#0560e8",
-        teal: "#06b5a0",
-        violet: "#8b55ee",
-        ink: "#081a4b",
+        navy: "#0B2349",
+        brand: "#175CD3",
+        teal: "#0D9488",
+        violet: "#7C6BC4",
+        ink: "#0F172A",
       },
       fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'], },
     },

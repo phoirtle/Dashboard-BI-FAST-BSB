@@ -1,192 +1,70 @@
 import { useState } from "react";
 import { useOutletContext } from "react-router-dom";
-import {
-  ResponsiveContainer as R,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  Legend,
-  CartesianGrid,
-} from "recharts";
-import {
-  ArrowLeftRight,
-  Database,
-  BarChart3,
-  Award,
-  ClipboardList,
-} from "lucide-react";
-import {
-  Stat,
-  Card,
-  Table,
-  Select,
-  num,
-  miliar,
-  useData,
-} from "../components/ui";
-import { getBankAnalytics, getSummary, getShiftLogs } from "../services/api";
-const init = { jam: "Semua Jam", shift: "Semua Shift", arah: "Semua" };
+import { ResponsiveContainer as R, BarChart, Bar, XAxis, YAxis, Tooltip, Legend, CartesianGrid } from "recharts";
+import { ArrowLeftRight, Database, BarChart3, Landmark, ClipboardList } from "lucide-react";
+import { Stat, Card, Table, Select, TimeRange, Loading, Empty, DEFAULT_PERIOD, num, rupiah, useData } from "../components/ui";
+import PeriodSelector from "../components/PeriodSelector";
+import FilterPanel from "../components/FilterPanel";
+import { applyFilters, baseFilters } from "../utils/filters";
+import { periodLabel } from "../utils/period";
+import { summarize } from "../utils/stats";
+import { getTransactions } from "../services/api";
+
 export default function Analitik() {
-  const b = useData(getBankAnalytics),
-    s = useData(getSummary),
-    sh = useData(getShiftLogs);
-  const { date, setDate } = useOutletContext();
-  const [draft, setDraft] = useState(init),
-    [f, setF] = useState(init);
-  if (!b || !s || !sh) return <p>Memuat…</p>;
-  // simulasi filter: skala data mengikuti porsi jam / shift
-  const hs = s.hourly.reduce((a, h) => a + h.v, 0);
-  const k =
-    (f.shift === "Semua Shift"
-      ? 1
-      : sh.find((x) => x.name === f.shift).total / s.total) *
-    (f.jam === "Semua Jam"
-      ? 1
-      : s.hourly.slice(8, 17).reduce((a, h) => a + h.v, 0) / hs);
-  const inc = f.arah !== "Outgoing",
-    out = f.arah !== "Incoming";
+  const all = useData(getTransactions);
+  const { period, setPeriod } = useOutletContext();
+  const [draft, setDraft] = useState(() => ({ period, filters: baseFilters })),
+    [f, setF] = useState(baseFilters);
+  if (!all) return <Loading />;
+  const rows = applyFilters(all, period, f),
+    s = summarize(rows),
+    banks = s.banks.filter((x) => x.total).sort((a, b) => b.total - a.total);
+  const inc = f.arah !== "Outgoing", out = f.arah !== "Incoming";
   const dirs = [
-    inc && ["Incoming (ke BSB)", s.incoming * k, 26.88e9 * k],
-    out && ["Outgoing (dari BSB)", s.outgoing * k, 21.72e9 * k],
+    inc && ["Incoming (ke BSB)", s.in, s.inNom],
+    out && ["Outgoing (dari BSB)", s.out, s.outNom],
   ].filter(Boolean);
-  const tot = dirs.reduce((a, d) => a + d[1], 0),
-    nom = dirs.reduce((a, d) => a + d[2], 0);
-  const sel = (key, label, o) => (
-    <Select
-      label={label}
-      options={o}
-      value={draft[key]}
-      onChange={(v) => setDraft({ ...draft, [key]: v })}
-    />
-  );
-  const colors = ["#4b9bf5", "#3b82f6", "#3fd0bd", "#7ba7ee", "#c4a5f5"];
+  const set = (v) => setDraft({ ...draft, filters: { ...draft.filters, ...v } });
+  const sel = (k, label, o) => <Select label={label} options={o} value={draft.filters[k]} onChange={(v) => set({ [k]: v })} />;
   return (
     <>
-      <div className="card grid sm:grid-cols-3 xl:grid-cols-5 gap-3 items-end">
-        <label className="text-sm font-bold">
-          Tanggal
-          <input
-            type="date"
-            className="input"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-          />
-        </label>
-        {sel("jam", "Rentang Jam", ["Semua Jam", "08:00 – 17:00"])}
-        {sel("shift", "Shift", [
-          "Semua Shift",
-          "Shift 1",
-          "Shift 2",
-          "Shift 3",
-        ])}
+      <FilterPanel draft={draft} applied={{ period, filters: f }}
+        onApply={() => { setPeriod(draft.period); setF(draft.filters); }}
+        onReset={() => { setDraft({ period: DEFAULT_PERIOD, filters: baseFilters }); setPeriod(DEFAULT_PERIOD); setF(baseFilters); }}>
+        <PeriodSelector value={draft.period} onChange={(v) => setDraft({ ...draft, period: v })} />
+        <TimeRange from={draft.filters.dari} to={draft.filters.sampai} onChange={set} />
+        {sel("shift", "Shift", ["Semua Shift", "Shift 1", "Shift 2", "Shift 3"])}
         {sel("arah", "Arah Transaksi", ["Semua", "Incoming", "Outgoing"])}
-        <button className="btn-fill" onClick={() => setF(draft)}>
-          Terapkan
-        </button>
+      </FilterPanel>
+      <div className="grid sm:grid-cols-2 gap-4">
+        <Stat icon={ArrowLeftRight} label="Total Transaksi" value={num(s.total)} />
+        <Stat icon={Database} label="Total Nominal" value={rupiah(s.nominal)} tone="navy" />
       </div>
-      <div className="grid sm:grid-cols-2 gap-3">
-        <Stat icon={ArrowLeftRight} label="Total Transaksi" value={num(tot)} />
-        <Stat
-          icon={Database}
-          label="Total Nominal"
-          value={miliar(nom)}
-          bg="bg-teal"
-        />
-      </div>
-      <div className="grid xl:grid-cols-[8fr_7fr] gap-3">
-        <Card
-          icon={BarChart3}
-          title="Perbandingan Incoming & Outgoing per Bank"
-        >
-          <R height={200}>
-            <BarChart
-              data={b.map((x) => ({
-                bank: x.bank,
-                Incoming: Math.round(x.in * k),
-                Outgoing: Math.round(x.out * k),
-              }))}
-            >
-              <CartesianGrid vertical={false} stroke="#dbe7f8" />
+      <Card icon={BarChart3} title="Perbandingan Incoming & Outgoing per Bank" note={periodLabel(period)}>
+        {!rows.length ? <Empty text="Tidak ada transaksi yang cocok dengan filter ini." /> : (
+          <R height={320}>
+            <BarChart data={banks.map((x) => ({ bank: x.bank, Incoming: x.in, Outgoing: x.out }))}>
+              <CartesianGrid vertical={false} stroke="#E2E8F0" />
               <XAxis dataKey="bank" fontSize={12} />
               <YAxis fontSize={12} tickFormatter={num} />
               <Tooltip formatter={num} />
               <Legend verticalAlign="top" align="right" />
-              {inc && <Bar dataKey="Incoming" fill="#0560e8" />}
-              {out && <Bar dataKey="Outgoing" fill="#06b5a0" />}
+              {inc && <Bar dataKey="Incoming" fill="#175CD3" maxBarSize={48} radius={[4, 4, 0, 0]} isAnimationActive={false} />}
+              {out && <Bar dataKey="Outgoing" fill="#0D9488" maxBarSize={48} radius={[4, 4, 0, 0]} isAnimationActive={false} />}
             </BarChart>
           </R>
-        </Card>
-        <Card icon={ArrowLeftRight} title="Arus Transaksi Keluar dari BSB">
-          <svg viewBox="0 0 400 210" className="w-full">
-            {b.map((x, i) => {
-              const y = 25 + i * 40;
-              return (
-                <g key={x.bank}>
-                  <path
-                    d={`M95 ${80 + i * 13} C170 ${80 + i * 13} 160 ${y} 235 ${y}`}
-                    fill="none"
-                    stroke={colors[i]}
-                    strokeWidth="14"
-                    opacity=".65"
-                  />
-                  <rect
-                    x="235"
-                    y={y - 15}
-                    width="160"
-                    height="30"
-                    rx="6"
-                    fill="#e8f1fd"
-                  />
-                  <text x="248" y={y + 5} fontWeight="700" fill="#081a4b">
-                    {x.bank}
-                  </text>
-                  <text
-                    x="382"
-                    y={y + 5}
-                    textAnchor="end"
-                    fontWeight="700"
-                    fill="#081a4b"
-                  >
-                    {num(x.flow * k)}
-                  </text>
-                </g>
-              );
-            })}
-            <rect x="5" y="65" width="95" height="82" rx="8" fill="#0b2f6b" />
-            <g fill="#fff" textAnchor="middle" fontWeight="700">
-              <text x="52" y="90">
-                BSB
-              </text>
-              <text x="52" y="112" fontSize="18">
-                {num(s.outgoing * k)}
-              </text>
-              <text x="52" y="132" fontSize="12">
-                Transaksi
-              </text>
-            </g>
-          </svg>
-        </Card>
-      </div>
-      <div className="grid xl:grid-cols-2 gap-3">
-        <Card icon={Award} title="Ranking Bank Berdasarkan Total Transaksi">
-          <Table
-            head={["#", "Bank", "Jumlah Transaksi", "Total Nominal (Rp)"]}
-            rows={b.map((x, i) => [
-              i + 1,
-              x.bank,
-              num(x.total * k),
-              num(x.nom * k),
-            ])}
-          />
+        )}
+      </Card>
+      <div className="grid xl:grid-cols-2 gap-4">
+        <Card icon={Landmark} title="Distribusi Volume Transaksi per Bank">
+          <Table right={[2, 3]} head={["No.", "Bank", "Jumlah Transaksi", "Total Nominal (Rp)"]}
+            rows={banks.map((x, i) => [i + 1, x.bank, num(x.total), num(x.nominal)])} />
+          {!banks.length && <Empty text="Tidak ada data." />}
         </Card>
         <Card icon={ClipboardList} title="Rekapitulasi Transaksi Antarbank">
-          <Table
-            head={["Arah Transaksi", "Jumlah Transaksi", "Total Nominal (Rp)"]}
+          <Table right={[1, 2]} head={["Arah Transaksi", "Jumlah Transaksi", "Total Nominal (Rp)"]}
             rows={dirs.map((d) => [d[0], num(d[1]), num(d[2])])}
-            total={["Total", num(tot), num(nom)]}
-          />
+            total={["Total", num(s.total), num(s.nominal)]} />
         </Card>
       </div>
     </>
