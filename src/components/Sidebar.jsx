@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, ClipboardList, BarChart3, Clock, User } from 'lucide-react';
+import { LayoutDashboard, ClipboardList, BarChart3, Clock, User, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import logoBsb from '../assets/logo-bsb.png';
 
 export const menu = [
@@ -21,28 +22,41 @@ function Motif() {
 }
 
 export default function Sidebar() {
+  const [tutup, setTutup] = useState(false);
   return (
-    <aside className="relative md:w-60 md:h-full md:overflow-y-auto overscroll-y-none shrink-0 bg-navy text-white p-4 flex flex-col overflow-hidden">
-      <div className="flex items-center gap-3 pb-4 border-b border-white/10">
-        <img src={logoBsb} alt="Logo Bank Sumsel Babel" className="h-11 w-auto object-contain shrink-0" />
-        <div className="leading-tight">
+    <aside className={`relative ${tutup ? 'md:w-[76px]' : 'md:w-60'} md:h-full md:overflow-y-auto overscroll-y-none shrink-0 bg-navy text-white p-4 flex flex-col overflow-hidden transition-[width] duration-300`}>
+            <div className={`flex items-center gap-3 pb-4 border-b border-white/10 ${tutup ? 'md:justify-center' : ''}`}>
+        {tutup ? (
+          <button type="button" onClick={() => setTutup(false)} aria-label="Buka sidebar" title="Buka sidebar" className="group relative flex h-11 w-11 shrink-0 items-center justify-center rounded-lg hover:bg-white/10">
+            <img src={logoBsb} alt="" className="h-11 w-auto object-contain transition-opacity group-hover:opacity-0 group-focus-visible:opacity-0" />
+            <PanelLeftOpen size={20} className="absolute opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
+          </button>
+        ) : (
+          <img src={logoBsb} alt="Logo Bank Sumsel Babel" className="h-11 w-auto object-contain shrink-0" />
+        )}
+        <div className={`leading-tight ${tutup ? 'md:hidden' : ''}`}>
           <p className="font-bold text-[13px]">Bank Sumsel Babel</p>
           <p className="text-xs text-blue-200">BI-FAST Monitoring</p>
         </div>
+        {!tutup && (
+          <button type="button" onClick={() => setTutup(true)} aria-label="Tutup sidebar" title="Tutup sidebar" className="hidden md:block ml-auto shrink-0 rounded-lg p-1.5 text-blue-100 hover:bg-white/10">
+            <PanelLeftClose size={18} />
+          </button>
+        )}
       </div>
 
       <nav className="relative z-10 flex md:flex-col gap-1 mt-4 overflow-x-auto">
         {menu.map(({ to, label, icon: Icon }) => (
-          <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) =>
-            `flex items-center gap-3 rounded-lg px-3 h-11 font-medium whitespace-nowrap transition-colors ${isActive ? 'bg-brand text-white' : 'text-blue-100 hover:bg-white/10'}`}>
-            <Icon size={18} />{label}
+          <NavLink key={to} to={to} end={to === '/'} title={tutup ? label : undefined} className={({ isActive }) =>
+            `flex items-center gap-3 rounded-lg px-3 h-11 font-medium whitespace-nowrap transition-colors ${tutup ? 'md:justify-center md:px-0' : ''} ${isActive ? 'bg-brand text-white' : 'text-blue-100 hover:bg-white/10'}`}>
+            <Icon size={18} className="shrink-0" /><span className={tutup ? 'md:sr-only' : ''}>{label}</span>
           </NavLink>
         ))}
       </nav>
-      <Motif />
-      <div className="relative hidden md:flex items-center gap-3 mt-auto pt-4 border-t border-white/10">
-        <User size={36} className="rounded-full bg-white/10 p-2" />
-        <div className="leading-tight"><p className="font-semibold">Operator</p><p className="text-xs text-blue-200">Divisi Operasional</p></div>
+      {!tutup && <Motif />}
+      <div className={`relative hidden md:flex items-center gap-3 mt-auto pt-4 border-t border-white/10 ${tutup ? 'justify-center' : ''}`}>
+        <User size={36} className="shrink-0 rounded-full bg-white/10 p-2" />
+        <div className={`leading-tight ${tutup ? 'hidden' : ''}`}><p className="font-semibold">Operator</p><p className="text-xs text-blue-200">Divisi Operasional</p></div>
       </div>
     </aside>
   );
