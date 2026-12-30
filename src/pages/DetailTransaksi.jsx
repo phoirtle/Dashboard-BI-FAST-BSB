@@ -44,7 +44,7 @@ export default function Detail({ t, onClose }) {
         </div>
         <div className="text-center">
           <p className="text-[13px] text-slate-500">Nominal transaksi</p>
-          <p className="text-[32px] font-bold text-navy">Rp{num(t.amount)}</p>
+          <p className="leading-normal text-[32px] font-bold text-navy">Rp{num(t.amount)}</p>
         </div>
         <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-stretch gap-3 text-center">
           {[t.from, t.to].map((c, i) => (
