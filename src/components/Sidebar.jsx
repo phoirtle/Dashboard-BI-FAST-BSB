@@ -23,40 +23,40 @@ function Motif() {
 
 export default function Sidebar() {
   const [tutup, setTutup] = useState(false);
+  // Teks selalu dirender di posisi tetap; saat ditutup hanya dipudarkan dan terpotong lebar sidebar.
+  const teks = `whitespace-nowrap transition-opacity duration-200 ${tutup ? 'md:opacity-0' : 'md:delay-100'}`;
   return (
-    <aside className={`relative ${tutup ? 'md:w-[76px]' : 'md:w-60'} md:h-full md:overflow-y-auto overscroll-y-none shrink-0 bg-navy text-white p-4 flex flex-col overflow-hidden transition-[width] duration-300`}>
-            <div className={`flex items-center gap-3 pb-4 border-b border-white/10 ${tutup ? 'md:justify-center' : ''}`}>
-        {tutup ? (
-          <button type="button" onClick={() => setTutup(false)} aria-label="Buka sidebar" title="Buka sidebar" className="group relative flex h-11 w-11 shrink-0 items-center justify-center rounded-lg hover:bg-white/10">
-            <img src={logoBsb} alt="" className="h-11 w-auto object-contain transition-opacity group-hover:opacity-0 group-focus-visible:opacity-0" />
-            <PanelLeftOpen size={20} className="absolute opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
-          </button>
-        ) : (
-          <img src={logoBsb} alt="Logo Bank Sumsel Babel" className="h-11 w-auto object-contain shrink-0" />
-        )}
-        <div className={`leading-tight ${tutup ? 'md:hidden' : ''}`}>
+    <aside className={`relative ${tutup ? 'md:w-[76px]' : 'md:w-64'} md:h-full md:overflow-y-auto md:overflow-x-hidden overscroll-y-none shrink-0 bg-navy text-white flex flex-col overflow-hidden transition-[width] duration-300 ease-in-out motion-reduce:transition-none`}>
+      {/* Tinggi 88px sama dengan header halaman agar garis bawahnya sejajar. */}
+      <div className="relative h-[88px] shrink-0 border-b border-white/10">
+        <button type="button" disabled={!tutup} onClick={() => setTutup(false)} aria-label="Buka sidebar" title={tutup ? 'Buka sidebar' : undefined}
+          className="group absolute left-3 top-[18px] flex h-[52px] w-[52px] items-center justify-center rounded-lg enabled:hover:bg-white/10">
+          <img src={logoBsb} alt="Logo Bank Sumsel Babel" className={`h-11 w-auto object-contain ${tutup ? 'group-hover:opacity-0 group-focus-visible:opacity-0' : ''}`} />
+          {tutup && <PanelLeftOpen size={24} className="absolute opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100" />}
+        </button>
+        <div className={`absolute left-[68px] top-1/2 -translate-y-1/2 leading-tight ${teks}`}>
           <p className="font-bold text-[13px]">Bank Sumsel Babel</p>
           <p className="text-xs text-blue-200">BI-FAST Monitoring</p>
         </div>
-        {!tutup && (
-          <button type="button" onClick={() => setTutup(true)} aria-label="Tutup sidebar" title="Tutup sidebar" className="hidden md:block ml-auto shrink-0 rounded-lg p-1.5 text-blue-100 hover:bg-white/10">
-            <PanelLeftClose size={18} />
-          </button>
-        )}
+        <button type="button" onClick={() => setTutup(true)} aria-label="Tutup sidebar" title="Tutup sidebar"
+          className={`hidden md:block absolute left-[212px] top-7 rounded-lg p-1.5 text-blue-100 hover:bg-white/10 ${tutup ? 'md:invisible' : ''}`}>
+          <PanelLeftClose size={20} />
+        </button>
       </div>
 
-      <nav className="relative z-10 flex md:flex-col gap-1 mt-4 overflow-x-auto">
+      <nav className="relative z-10 flex md:flex-col gap-1.5 p-3 overflow-x-auto md:overflow-x-hidden">
         {menu.map(({ to, label, icon: Icon }) => (
           <NavLink key={to} to={to} end={to === '/'} title={tutup ? label : undefined} className={({ isActive }) =>
-            `flex items-center gap-3 rounded-lg px-3 h-11 font-medium whitespace-nowrap transition-colors ${tutup ? 'md:justify-center md:px-0' : ''} ${isActive ? 'bg-brand text-white' : 'text-blue-100 hover:bg-white/10'}`}>
-            <Icon size={18} className="shrink-0" /><span className={tutup ? 'md:sr-only' : ''}>{label}</span>
+            `flex items-center shrink-0 overflow-hidden rounded-lg h-[52px] pr-3 md:pr-0 font-medium transition-colors ${isActive ? 'bg-brand text-white' : 'text-blue-50 hover:bg-white/10'}`}>
+            <span className="flex w-[52px] shrink-0 justify-center"><Icon size={24} strokeWidth={2} /></span>
+            <span className={teks}>{label}</span>
           </NavLink>
         ))}
       </nav>
-      {!tutup && <Motif />}
-      <div className={`relative hidden md:flex items-center gap-3 mt-auto pt-4 border-t border-white/10 ${tutup ? 'justify-center' : ''}`}>
-        <User size={36} className="shrink-0 rounded-full bg-white/10 p-2" />
-        <div className={`leading-tight ${tutup ? 'hidden' : ''}`}><p className="font-semibold">Operator</p><p className="text-xs text-blue-200">Divisi Operasional</p></div>
+      <div className={`transition-opacity duration-200 ${tutup ? 'opacity-0' : ''}`}><Motif /></div>
+      <div className="relative hidden md:flex items-center shrink-0 mt-auto mx-3 py-3 border-t border-white/10">
+        <span className="flex w-[52px] shrink-0 justify-center"><User size={40} className="rounded-full bg-white/10 p-2" /></span>
+        <div className={`leading-tight ${teks}`}><p className="font-semibold">Operator</p><p className="text-xs text-blue-200">Divisi Operasional</p></div>
       </div>
     </aside>
   );
