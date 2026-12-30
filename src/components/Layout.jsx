@@ -26,17 +26,19 @@ export default function Layout() {
   return (
     <div className="min-h-screen min-h-[100dvh] md:h-screen md:h-[100dvh] md:min-h-0 md:flex md:overflow-hidden">
       <Sidebar />
-      <main className="flex-1 min-w-0 md:overflow-y-auto overscroll-y-none">
-        <header className="md:sticky top-0 z-10 bg-[#F4F7FC]/95 border-b border-slate-200 px-4 lg:px-6 py-3 md:min-h-[88px] flex flex-wrap items-center gap-3">
-          <div className="mr-auto">
-            <h1 className="text-[22px] xl:text-[26px] leading-tight font-bold text-navy">{page.title}</h1>
-            <p className="text-[13px] text-slate-500 hidden xl:block">{page.desc}</p>
+      <main className="flex-1 min-w-0 md:overflow-y-auto overscroll-y-none md:[scrollbar-gutter:stable]">        
+        <header className="md:sticky top-0 z-10 bg-[#F4F7FC]/95 border-b border-slate-200 px-4 lg:px-6 py-3 flex flex-wrap lg:flex-nowrap items-center gap-3 lg:h-[84px]">
+          <div className="mr-auto min-w-0">
+            <h1 className="text-[22px] leading-tight font-bold text-navy truncate">{page.title}</h1>
+            <p className="text-[13px] text-slate-500 truncate">{page.desc}</p>
           </div>
-          <span className="hidden xl:flex items-center gap-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-full px-3 py-1.5"><Database size={14} />Data dummy<span className="hidden 2xl:inline">, database belum terhubung</span></span>
-          {ownDate
-            ? <span className="flex items-center gap-2 text-[13px] font-medium"><CalendarDays size={16} />{periodLabel(period)}</span>
-            : <PeriodSelector value={period} onChange={setPeriod} />}
-          <div className="relative">
+          <span title="Database belum terhubung" className="shrink-0 flex items-center gap-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-full px-3 py-1.5"><Database size={14} />Data dummy</span>
+          <div className="w-[328px] shrink-0 flex justify-end">
+            {ownDate
+              ? <span className="w-full h-10 flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-100 text-sm font-medium text-slate-600"><CalendarDays size={16} />{periodLabel(period)}</span>
+              : <PeriodSelector compact value={period} onChange={setPeriod} />}
+          </div>
+          <div className="relative shrink-0">
             <button aria-label="Notifikasi" aria-expanded={note} onClick={() => setNote(!note)} className="btn !px-2.5"><Bell size={18} /></button>
             {note && <p className="card absolute right-0 top-12 w-52 !p-3 z-10">Belum ada notifikasi.</p>}
           </div>

@@ -27,10 +27,10 @@ export default function Sidebar() {
   const teks = `whitespace-nowrap transition-opacity duration-200 ${tutup ? 'md:opacity-0' : 'md:delay-100'}`;
   return (
     <aside className={`relative ${tutup ? 'md:w-[76px]' : 'md:w-64'} md:h-full md:overflow-y-auto md:overflow-x-hidden overscroll-y-none shrink-0 bg-navy text-white flex flex-col overflow-hidden transition-[width] duration-300 ease-in-out motion-reduce:transition-none`}>
-      {/* Tinggi 88px sama dengan header halaman agar garis bawahnya sejajar. */}
-      <div className="relative h-[88px] shrink-0 border-b border-white/10">
+      {/* Tinggi 84px sama dengan header halaman agar garis bawahnya sejajar. */}
+      <div className="relative h-[84px] shrink-0 border-b border-white/10">
         <button type="button" disabled={!tutup} onClick={() => setTutup(false)} aria-label="Buka sidebar" title={tutup ? 'Buka sidebar' : undefined}
-          className="group absolute left-3 top-[18px] flex h-[52px] w-[52px] items-center justify-center rounded-lg enabled:hover:bg-white/10">
+          className="group absolute left-3 top-4 flex h-[52px] w-[52px] items-center justify-center rounded-lg enabled:hover:bg-white/10">
           <img src={logoBsb} alt="Logo Bank Sumsel Babel" className={`h-11 w-auto object-contain ${tutup ? 'group-hover:opacity-0 group-focus-visible:opacity-0' : ''}`} />
           {tutup && <PanelLeftOpen size={24} className="absolute opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100" />}
         </button>
@@ -39,7 +39,7 @@ export default function Sidebar() {
           <p className="text-xs text-blue-200">BI-FAST Monitoring</p>
         </div>
         <button type="button" onClick={() => setTutup(true)} aria-label="Tutup sidebar" title="Tutup sidebar"
-          className={`hidden md:block absolute left-[212px] top-7 rounded-lg p-1.5 text-blue-100 hover:bg-white/10 ${tutup ? 'md:invisible' : ''}`}>
+          className={`hidden md:block absolute left-[212px] top-[26px] rounded-lg p-1.5 text-blue-100 hover:bg-white/10 ${tutup ? 'md:invisible' : ''}`}>
           <PanelLeftClose size={20} />
         </button>
       </div>
