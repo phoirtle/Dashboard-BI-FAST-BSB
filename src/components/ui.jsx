@@ -1,24 +1,13 @@
-import { useEffect, useState } from "react";
 export const num = (n) => Math.round(n).toLocaleString("id-ID");
 export const miliar = (n) =>
   `Rp${(n / 1e9).toFixed(2).replace(".", ",")} Miliar`;
-import { transactions } from "../data/mockData";
-// Default: Harian pada tanggal transaksi terbaru di dataset.
-export const DEFAULT_PERIOD = { mode: "Harian", date: transactions.reduce((a, t) => (t.date > a ? t.date : a), "") };
+// Diisi Layout dengan tanggal transaksi terbaru dari database.
+export const DEFAULT_PERIOD = { mode: "Harian", date: "" };
 export const formatDate = (d) =>
   new Date(d + "T00:00:00").toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
-export const rupiah = (n) => (n >= 1e9 ? miliar(n) : "Rp" + num(n));
+export const rupiah = (n) =>
+  n >= 1e12 ? `Rp${(n / 1e12).toFixed(2).replace(".", ",")} Triliun` : n >= 1e9 ? miliar(n) : "Rp" + num(n);
 export const Empty = ({ text = "Tidak ada transaksi pada periode ini." }) => <p className="text-center text-slate-500 py-16">{text}</p>;
-export function useData(fn) {
-  const [d, set] = useState(null),
-    [error, setError] = useState(null);
-  useEffect(() => {
-    fn().then(set).catch(setError);
-  }, [fn]);
-  if (error) throw error;
-  return d;
-}
-
 export const Loading = () => <p role="status" className="card text-center text-slate-500 py-16">Memuat data…</p>;
 export function TimeRange({ from, to, onChange }) {
   const input = (key, label, value, hint) => (
@@ -88,7 +77,7 @@ export function Select({ label, value, onChange, options }) {
     <label className="field w-40">
       {label}
       <select className="input" value={value} onChange={(e) => onChange(e.target.value)}>
-        {options.map((o) => <option key={o}>{o}</option>)}
+        {options.map((o) => { const [v, t] = Array.isArray(o) ? o : [o, o]; return <option key={v} value={v}>{t}</option>; })}
       </select>
     </label>
   );

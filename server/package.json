@@ -1,0 +1,1 @@
+{"name":"bifast-api","private":true,"type":"module","scripts":{"start":"node --env-file=.env src/index.js","migrate":"node --env-file=.env scripts/migrate.js","import":"node --env-file=.env scripts/import-initial.js","test":"node --test"},"dependencies":{"@e965/xlsx":"^0.20.3","express":"^5.3.0","mysql2":"^3.27.0"}}

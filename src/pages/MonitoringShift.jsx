@@ -18,17 +18,17 @@ import {
   Database,
   ClipboardList,
 } from "lucide-react";
-import { Card, Table, Loading, Empty, num, useData } from "../components/ui";
-import { getTransactions } from "../services/api";
-import { inPeriod, periodLabel } from "../utils/period";
+import { Card, Table, Loading, Empty, num } from "../components/ui";
+import { useApi } from "../services/api";
+import { toQuery } from "../utils/filters";
+import { periodLabel } from "../utils/period";
 import { summarize } from "../utils/stats";
 const m = (v) => `Rp${(v / 1e9).toFixed(2).replace(".", ",")} M`;
 export default function Shift() {
-  const all = useData(getTransactions);
   const { period } = useOutletContext();
-  if (!all) return <Loading />;
-  const rows = inPeriod(all, period),
-    sh = summarize(rows).shifts;
+  const rows = useApi("/api/summary?" + toQuery(period));
+  if (!rows) return <Loading />;
+  const sh = summarize(rows).shifts;
   const sum = (k) => sh.reduce((a, x) => a + x[k], 0);
   return (
     <>

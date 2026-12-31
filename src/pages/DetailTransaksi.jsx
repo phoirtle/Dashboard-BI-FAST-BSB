@@ -1,14 +1,7 @@
 import { useEffect, useRef } from "react";
 import { X, Landmark, ArrowRight } from "lucide-react";
 import { num, formatDate } from "../components/ui";
-const full = {
-  BSB: "Bank Sumsel Babel",
-  BRI: "Bank Rakyat Indonesia",
-  BCA: "Bank Central Asia",
-  BNI: "Bank Negara Indonesia",
-  BSI: "Bank Syariah Indonesia",
-  Mandiri: "Bank Mandiri",
-};
+import { bankName, bankFull } from "../utils/banks";
 export default function Detail({ t, onClose }) {
   const box = useRef(null);
   useEffect(() => {
@@ -26,9 +19,10 @@ export default function Detail({ t, onClose }) {
   const info = [
     ["Tanggal", formatDate(t.date)],
     ["Waktu", t.waktu + " WIB"],
-    ["Arah transaksi", t.from === "BSB" ? "Outgoing" : "Incoming"],
+    ["Arah transaksi", t.direction === "out" ? "Outgoing" : "Incoming"],
     ["Metode", "BI-FAST"],
-    ["Nomor referensi", t.ref],
+    ["Nomor referensi", t.id],
+    ["Status", t.status],
   ];
   return (
     <div className="fixed inset-0 z-20 !mt-0 bg-navy/45 grid place-items-center p-4" onClick={onClose}>
@@ -38,7 +32,7 @@ export default function Detail({ t, onClose }) {
         <div className="flex items-start gap-3">
           <div className="mr-auto">
             <h2 id="detail-title" className="text-lg font-semibold">Detail Transaksi</h2>
-            <p className="text-[13px] text-slate-500">{t.id}</p>
+            <p className="text-[13px] text-slate-500 break-all">{t.id}</p>
           </div>
           <button autoFocus aria-label="Tutup detail" onClick={onClose} className="btn !h-9 !px-2"><X size={18} /></button>
         </div>
@@ -52,8 +46,8 @@ export default function Detail({ t, onClose }) {
               {i > 0 && <ArrowRight aria-label="ke" className="text-slate-400 self-center" />}
               <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-4 flex flex-col items-center gap-1 break-words">
                 <Landmark size={24} className="text-brand mb-1" />
-                <p className="text-base font-semibold">{c}</p>
-                <p className="text-xs text-slate-500">{full[c] || c}</p>
+                <p className="text-base font-semibold">{bankName(c)}</p>
+                <p className="text-xs text-slate-500">{bankFull(c)}</p>
               </div>
             </div>
           ))}

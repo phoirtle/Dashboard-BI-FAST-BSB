@@ -2,23 +2,26 @@ import { useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { ResponsiveContainer as R, BarChart, Bar, XAxis, YAxis, Tooltip, Legend, CartesianGrid } from "recharts";
 import { ArrowLeftRight, Database, BarChart3, Landmark, ClipboardList } from "lucide-react";
-import { Stat, Card, Table, Select, TimeRange, Loading, Empty, DEFAULT_PERIOD, num, rupiah, useData } from "../components/ui";
+import { Stat, Card, Table, Select, TimeRange, Loading, Empty, DEFAULT_PERIOD, num, rupiah } from "../components/ui";
 import PeriodSelector from "../components/PeriodSelector";
 import FilterPanel from "../components/FilterPanel";
-import { applyFilters, baseFilters } from "../utils/filters";
+import { toQuery, baseFilters } from "../utils/filters";
 import { periodLabel } from "../utils/period";
 import { summarize } from "../utils/stats";
-import { getTransactions } from "../services/api";
+import { useApi } from "../services/api";
+import { bankName } from "../utils/banks";
 
 export default function Analitik() {
-  const all = useData(getTransactions);
   const { period, setPeriod } = useOutletContext();
   const [draft, setDraft] = useState(() => ({ period, filters: baseFilters })),
     [f, setF] = useState(baseFilters);
-  if (!all) return <Loading />;
-  const rows = applyFilters(all, period, f),
-    s = summarize(rows),
-    banks = s.banks.filter((x) => x.total).sort((a, b) => b.total - a.total);
+  const rows = useApi("/api/summary?" + toQuery(period, f));
+  if (!rows) return <Loading />;
+  const s = summarize(rows),
+    all = s.banks.sort((a, b) => b.total - a.total);
+  // Sepuluh bank teratas; sisanya digabung agar total tetap cocok.
+  const rest = all.slice(10).reduce((a, x) => ({ ...a, total: a.total + x.total, in: a.in + x.in, out: a.out + x.out, nominal: a.nominal + x.nominal }), { bank: "Lainnya", total: 0, in: 0, out: 0, nominal: 0 });
+  const banks = [...all.slice(0, 10), ...(rest.total ? [rest] : [])].map((x) => ({ ...x, bank: bankName(x.bank) }));
   const inc = f.arah !== "Outgoing", out = f.arah !== "Incoming";
   const dirs = [
     inc && ["Incoming (ke BSB)", s.in, s.inNom],
@@ -58,7 +61,7 @@ export default function Analitik() {
       <div className="grid xl:grid-cols-2 gap-4">
         <Card icon={Landmark} title="Distribusi Volume Transaksi per Bank">
           <Table right={[2, 3]} head={["No.", "Bank", "Jumlah Transaksi", "Total Nominal (Rp)"]}
-            rows={banks.map((x, i) => [i + 1, x.bank, num(x.total), num(x.nominal)])} />
+            rows={banks.map((x, i) => [x.bank === "Lainnya" ? "" : i + 1, x.bank, num(x.total), num(x.nominal)])} />
           {!banks.length && <Empty text="Tidak ada data." />}
         </Card>
         <Card icon={ClipboardList} title="Rekapitulasi Transaksi Antarbank">

@@ -1,0 +1,41 @@
+CREATE TABLE IF NOT EXISTS import_batches (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  file_name VARCHAR(255) NOT NULL,
+  checksum CHAR(64) NOT NULL,
+  total_rows INT UNSIGNED NOT NULL,
+  inserted_rows INT UNSIGNED NOT NULL,
+  skipped_rows INT UNSIGNED NOT NULL,
+  outside_range_rows INT UNSIGNED NOT NULL,
+  imported_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS transactions (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  ref_number VARCHAR(64) NOT NULL,
+  service_type VARCHAR(40) NOT NULL,
+  sender_bank VARCHAR(16) NOT NULL,
+  sender_name VARCHAR(140),
+  sender_account VARCHAR(64),
+  receiver_bank VARCHAR(16) NOT NULL,
+  receiver_name VARCHAR(140),
+  receiver_account VARCHAR(64),
+  amount DECIMAL(18,2) NOT NULL,
+  purpose VARCHAR(20),
+  txn_date DATE NOT NULL,
+  txn_time TIME NOT NULL,
+  completed_at DATETIME,
+  description TEXT,
+  status VARCHAR(20) NOT NULL,
+  status_reason VARCHAR(20),
+  additional_info VARCHAR(255),
+  direction ENUM('in','out') NOT NULL,
+  other_bank VARCHAR(16) NOT NULL,
+  row_hash CHAR(64) NOT NULL,
+  raw_payload JSON NOT NULL,
+  batch_id BIGINT UNSIGNED NOT NULL,
+  sheet_name VARCHAR(64) NOT NULL,
+  row_no INT UNSIGNED NOT NULL,
+  UNIQUE KEY uq_ref (ref_number),
+  KEY idx_agg (status, txn_date, txn_time, direction, other_bank, amount),
+  FOREIGN KEY (batch_id) REFERENCES import_batches(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

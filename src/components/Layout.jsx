@@ -1,4 +1,5 @@
-import { Component, useState } from 'react';
+import { Component, useEffect, useState } from 'react';
+import { getPeriods } from '../services/api';
 import { Outlet, useLocation } from 'react-router-dom';
 import { Bell, Database, CalendarDays } from 'lucide-react';
 import PeriodSelector from './PeriodSelector';
@@ -19,6 +20,15 @@ class ErrorState extends Component {
 export default function Layout() {
   const { pathname } = useLocation();
   const [period, setPeriod] = useState(DEFAULT_PERIOD);
+  const [meta, setMeta] = useState(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    getPeriods().then((m) => {
+      DEFAULT_PERIOD.date = m.latest || new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
+      setPeriod({ ...DEFAULT_PERIOD });
+      setMeta(m);
+    }).catch(() => setFailed(true));
+  }, []);
   const [note, setNote] = useState(false);
   const page = menu.find((m) => m.to !== '/' && pathname.startsWith(m.to)) || menu[0];
   // Halaman ber-filter memilih periode di panel filternya.
@@ -32,9 +42,8 @@ export default function Layout() {
             <h1 className="text-[22px] leading-tight font-bold text-navy truncate">{page.title}</h1>
             <p className="text-[13px] text-slate-500 truncate">{page.desc}</p>
           </div>
-          <span title="Database belum terhubung" className="shrink-0 flex items-center gap-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-full px-3 py-1.5"><Database size={14} />Data dummy</span>
           <div className="w-[328px] shrink-0 flex justify-end">
-            {ownDate
+            {!meta ? null : ownDate
               ? <span className="w-full h-10 flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-100 text-sm font-medium text-slate-600"><CalendarDays size={16} />{periodLabel(period)}</span>
               : <PeriodSelector compact value={period} onChange={setPeriod} />}
           </div>
@@ -45,7 +54,9 @@ export default function Layout() {
         </header>
         <div className="p-4 lg:px-6 space-y-4 max-w-[1600px] mx-auto">
           <ErrorState key={page.to}>
-            <Outlet context={{ period, setPeriod }} />
+            {failed ? <div role="alert" className="card text-center py-16">API atau database tidak dapat dihubungi. <button className="btn ml-3" onClick={() => location.reload()}>Muat ulang</button></div>
+              : meta ? <Outlet context={{ period, setPeriod, meta }} />
+              : <p role="status" className="card text-center text-slate-500 py-16">Memuat data…</p>}
           </ErrorState>
         </div>
       </main>

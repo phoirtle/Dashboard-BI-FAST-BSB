@@ -2,3 +2,10 @@ node_modules/
 dist/
 .env
 .env.local
+# data bank dan kredensial tidak boleh di-commit
+*.xls
+*.xlsx
+*.csv
+server/.env
+*.log
+*.sql.gz

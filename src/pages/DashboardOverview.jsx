@@ -20,17 +20,18 @@ import {
   Award,
 } from "lucide-react";
 import { useOutletContext } from "react-router-dom";
-import { Stat, Card, Table, Loading, Empty, num, rupiah, useData } from "../components/ui";
-import { inPeriod, periodLabel } from "../utils/period";
-import { summarize, trend } from "../utils/stats";
-import { getTransactions } from "../services/api";
+import { Stat, Card, Table, Loading, Empty, num, rupiah } from "../components/ui";
+import { periodLabel } from "../utils/period";
+import { summarize, trend, bucketOf } from "../utils/stats";
+import { useApi } from "../services/api";
+import { toQuery, baseFilters } from "../utils/filters";
+import { bankName } from "../utils/banks";
 
 export default function Overview() {
-  const all = useData(getTransactions);
   const { period } = useOutletContext();
-  if (!all) return <Loading />;
-  const rows = inPeriod(all, period),
-    s = summarize(rows),
+  const rows = useApi("/api/summary?" + toQuery(period, baseFilters, { bucket: bucketOf[period.mode] }));
+  if (!rows) return <Loading />;
+  const s = summarize(rows),
     sh = s.shifts,
     b = s.banks.filter((x) => x.out).sort((x, y) => y.out - x.out).slice(0, 5);
   const unitTren = { Harian: "Jam", Bulanan: "Tanggal", Tahunan: "Bulan" }[period.mode];
@@ -126,7 +127,7 @@ export default function Overview() {
                   />
                   <span className="mr-auto">{x.name}<span className="block text-xs text-slate-500">{x.time}</span></span>
                   <b>{num(x.total)}</b><span className="w-14 text-right text-slate-500">
-                  {((x.total / s.total) * 100).toFixed(1).replace(".", ",")}%</span>
+                  {((x.total / (s.total || 1)) * 100).toFixed(1).replace(".", ",")}%</span>
                 </li>
               ))}
             </ul>
@@ -142,14 +143,14 @@ export default function Overview() {
               key={x.bank}
               className="flex items-center gap-3 py-2 font-medium"
             >
-              <span className="w-16">{x.bank}</span>
+              <span className="w-24 truncate">{bankName(x.bank)}</span>
               <div className="flex-1 h-2.5 rounded-full bg-slate-100">
                 <div
                   className="h-full rounded-full bg-teal"
                   style={{ width: (x.out / b[0].out) * 100 + "%" }}
                 />
               </div>
-              <b className="w-12 text-right">{num(x.out)}</b>
+              <b className="w-16 text-right">{num(x.out)}</b>
             </div>
           ))}
         </Card>
@@ -166,7 +167,7 @@ export default function Overview() {
             rows={b.map((x, i) => [
               i + 1,
               "BSB",
-              x.bank,
+              bankName(x.bank),
               num(x.out),
               num(x.outNom),
             ])}

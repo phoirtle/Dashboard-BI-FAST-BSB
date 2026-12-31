@@ -1,23 +1,28 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { useParams, useNavigate, useOutletContext } from "react-router-dom";
 import { ArrowLeftRight, Database, Download, Eye, Search } from "lucide-react";
-import { Stat, Table, Select, TimeRange, Loading, DEFAULT_PERIOD, num, rupiah, useData } from "../components/ui";
-import { getTransactions } from "../services/api";
+import { Stat, Table, Select, TimeRange, Loading, DEFAULT_PERIOD, num, rupiah } from "../components/ui";
+import { useApi } from "../services/api";
+import { bankName } from "../utils/banks";
 import PeriodSelector from "../components/PeriodSelector";
 import FilterPanel from "../components/FilterPanel";
-import { applyFilters, baseFilters } from "../utils/filters";
+import { toQuery, baseFilters } from "../utils/filters";
 import Detail from "./DetailTransaksi";
-const banks = ["Semua Bank", "BSB", "BRI", "BCA", "Mandiri", "BNI", "BSI"];
 export default function Monitoring() {
-  const all = useData(getTransactions);
   const { id } = useParams(),
     go = useNavigate();
-  const { period, setPeriod } = useOutletContext();
+  const { period, setPeriod, meta } = useOutletContext();
   const [draft, setDraft] = useState(() => ({ period, filters: baseFilters })),
     [f, setF] = useState(baseFilters),
     [q, setQ] = useState(""),
     [page, setPage] = useState(1),
     [size, setSize] = useState(10);
+  // Tunggu pengguna selesai mengetik sebelum mencari.
+  const [term, setTerm] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setTerm(q.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [q]);
   const close = useCallback(() => go("/transaksi"), [go]);
   // Kembalikan fokus ke tombol Detail setelah modal ditutup.
   const lastId = useRef(null);
@@ -25,11 +30,16 @@ export default function Monitoring() {
     if (id) lastId.current = id;
     else if (lastId.current) document.getElementById("detail-" + lastId.current)?.focus();
   }, [id]);
-  if (!all) return <Loading />;
-  const list = applyFilters(all, period, f).filter((t) => (t.id + t.ref).toLowerCase().includes(q.toLowerCase()));
-  const pages = Math.max(1, Math.ceil(list.length / size)),
+  const query = toQuery(period, f, term ? { q: term } : {});
+  const data = useApi(`/api/transactions?${query}&page=${page}&size=${size}`, true);
+  const detail = useApi(id ? "/api/transactions/" + encodeURIComponent(id) : null);
+  if (!data) return <Loading />;
+  const count = data.total,
+    list = data.rows;
+  const pages = Math.max(1, Math.ceil(count / size)),
     cur = Math.min(page, pages),
     start = (cur - 1) * size;
+  const banks = [["Semua Bank", "Semua Bank"], ...[meta.bsb, ...meta.banks].map((c) => [c, bankName(c)]).sort((a, b) => a[1].localeCompare(b[1]))];
   // Maksimal 5 nomor halaman di sekitar halaman aktif.
   const first = Math.max(1, Math.min(cur - 2, pages - 4));
   const nomor = Array.from({ length: Math.min(5, pages) }, (_, i) => first + i);
@@ -43,21 +53,6 @@ export default function Monitoring() {
   };
   const set = (v) => setDraft({ ...draft, filters: { ...draft.filters, ...v } });
   const sel = (k, label, options) => <Select label={label} options={options} value={draft.filters[k]} onChange={(v) => set({ [k]: v })} />;
-  const csv = () => {
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(
-      new Blob([
-        "ID;Waktu;Asal;Tujuan;Nominal\n" +
-          list
-            .map((t) =>
-              [t.id, t.date + " " + t.waktu, t.from, t.to, t.amount].join(";"),
-            )
-            .join("\n"),
-      ]),
-    );
-    a.download = "transaksi-bifast.csv";
-    a.click();
-  };
   return (
     <>
       <FilterPanel draft={draft} applied={{ period, filters: f }} onApply={apply} onReset={reset}>
@@ -69,8 +64,8 @@ export default function Monitoring() {
         {sel("arah", "Arah Transaksi", ["Semua", "Incoming", "Outgoing"])}
       </FilterPanel>
       <div className="grid md:grid-cols-2 gap-4">
-        <Stat icon={ArrowLeftRight} label="Jumlah Transaksi" value={num(list.length)} />
-        <Stat icon={Database} label="Total Nominal" tone="navy" value={rupiah(list.reduce((a, t) => a + t.amount, 0))} />
+        <Stat icon={ArrowLeftRight} label="Jumlah Transaksi" value={num(count)} />
+        <Stat icon={Database} label="Total Nominal" tone="navy" value={rupiah(data.nominal)} />
       </div>
       <div className="card space-y-4">
         <div className="flex flex-wrap gap-3 justify-between">
@@ -78,7 +73,8 @@ export default function Monitoring() {
           <Search size={16} className="absolute left-3 top-3 text-slate-400" />
           <input
             className="input !pl-9"
-            placeholder="Cari ID Transaksi atau Nomor Referensi..."
+            placeholder="Cari Nomor Referensi..."
+              maxLength={64}
             value={q}
             onChange={(e) => {
               setQ(e.target.value);
@@ -86,28 +82,28 @@ export default function Monitoring() {
             }}
           />
         </div>
-        <button className="btn" onClick={csv} disabled={!list.length}>
+        <a className={"btn" + (count ? "" : " pointer-events-none opacity-40")} href={"/api/transactions/export?" + query} download>
           <Download size={16} />
           Export CSV
-        </button>
+        </a>
         </div>
         <Table
           right={[5]}
           head={[
             "No",
-            "ID Transaksi",
+            "Nomor Referensi",
             "Tanggal & Waktu",
             "Bank Asal",
             "Bank Tujuan",
             "Nominal (Rp)",
             "Aksi",
           ]}
-          rows={list.slice(start, start + size).map((t, i) => [
+          rows={list.map((t, i) => [
             start + i + 1,
             t.id,
             t.date.split("-").reverse().join("/") + " " + t.waktu,
-            t.from,
-            t.to,
+            bankName(t.from),
+            bankName(t.to),
             num(t.amount),
             <button
               id={"detail-" + t.id}
@@ -120,7 +116,7 @@ export default function Monitoring() {
             </button>,
           ])}
         />
-        {!list.length && (
+        {!count && (
           <div className="text-center py-10">
             <p className="mb-3">Tidak ada transaksi yang cocok.</p>
             <button className="btn" onClick={reset}>Reset filter</button>
@@ -128,8 +124,8 @@ export default function Monitoring() {
         )}
         <div className="flex flex-wrap items-center gap-2 text-[13px] text-slate-600">
           <span className="mr-auto">
-            {list.length
-              ? `Menampilkan ${start + 1} – ${Math.min(start + size, list.length)} dari ${num(list.length)} transaksi`
+            {count
+              ? `Menampilkan ${start + 1} – ${Math.min(start + size, count)} dari ${num(count)} transaksi`
               : "0 data"}
           </span>
           <button
@@ -174,8 +170,8 @@ export default function Monitoring() {
           </select>
         </div>
       </div>
-      {all.find((t) => t.id === id) && (
-        <Detail t={all.find((t) => t.id === id)} onClose={close} />
+      {id && detail?.id === id && (
+        <Detail t={detail} onClose={close} />
       )}
     </>
   );
